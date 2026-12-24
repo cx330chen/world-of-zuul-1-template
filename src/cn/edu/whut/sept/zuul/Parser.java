@@ -1,7 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 import java.util.Scanner;
-
+import java.util.Set;
 /**
  * 读取玩家输入并将其解析为游戏命令。
  */
@@ -11,12 +11,26 @@ public class Parser
     private Scanner reader;
 
     /**
-     * 初始化命令词表和标准输入读取器。
+     * 创建命令解析器，从控制台读取用户输入。
+     *
+     * @param commandNames 游戏支持的命令集合
      */
-    public Parser()
+    public Parser(Set<String> commandNames)
     {
-        commands = new CommandWords();
-        reader = new Scanner(System.in);
+        this(commandNames, new Scanner(System.in));
+    }
+
+    /**
+     * 创建支持指定输入源的命令解析器。
+     * 便于在单元测试中模拟用户输入。
+     *
+     * @param commandNames 游戏支持的命令集合
+     * @param reader 输入读取器
+     */
+    Parser(Set<String> commandNames, Scanner reader)
+    {
+        commands = new CommandWords(commandNames);
+        this.reader = reader;
     }
 
     /**

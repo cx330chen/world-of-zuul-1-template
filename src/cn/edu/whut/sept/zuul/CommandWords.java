@@ -1,45 +1,46 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 /**
  * 保存游戏支持的命令词，并负责校验和显示。
+ * 使用集合管理命令，避免重复注册。
  */
 public class CommandWords
 {
-    private static final String[] validCommands = {
-            "go", "quit", "help"
-    };
+    private final Set<String> validCommands;
 
     /**
-     * 创建一个命令词表对象。
-     */
-    public CommandWords()
-    {
-        // nothing to do at the moment...
-    }
-
-    /**
-     * 判断给定的词是否是游戏支持的命令。
+     * 初始化游戏命令集合。
      *
-     * @param aString 待检查的命令词
-     * @return 命令词有效时返回 {@code true}，否则返回 {@code false}
+     * @param commandNames 游戏注册的命令名称
      */
-    public boolean isCommand(String aString)
+    public CommandWords(Set<String> commandNames)
     {
-        for(int i = 0; i < validCommands.length; i++) {
-            if(validCommands[i].equals(aString))
-                return true;
-        }
-        return false;
+        validCommands = new LinkedHashSet<>(commandNames);
     }
 
     /**
-     * 按注册顺序打印全部可用的命令词。
+     * 判断输入的命令是否合法。
+     *
+     * @param word 待检查的命令词
+     * @return 命令有效时返回true，否则返回false
+     */
+    public boolean isCommand(String word)
+    {
+        return validCommands.contains(word);
+    }
+
+    /**
+     * 按注册顺序输出所有可用命令。
      */
     public void showAll()
     {
-        for(String command: validCommands) {
+        for (String command : validCommands) {
             System.out.print(command + "  ");
         }
+
         System.out.println();
     }
 }

@@ -1,5 +1,8 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * 该类是“World-of-Zuul”应用程序的主类。
  * 《World of Zuul》是一款简单的文本冒险游戏。用户可以在一些房间组成的迷宫中探险。
@@ -15,16 +18,53 @@ package cn.edu.whut.sept.zuul;
  */
 public class Game
 {
+    /**
+     * 命令处理接口，统一不同命令的执行方式。
+     */
+    @FunctionalInterface
+    private interface CommandHandler
+    {
+        /**
+         * 执行指定命令。
+         *
+         * @param command 待处理的命令
+         * @return 需要结束游戏时返回true
+         */
+        boolean execute(Command command);
+    }
+
+    /**
+     * 命令注册表，保存命令名称与处理方法的对应关系。
+     */
+    private final Map<String, CommandHandler> commandHandlers =
+            new LinkedHashMap<>();
     private Parser parser;
     private Room currentRoom;
 
     /**
-     * 创建游戏并初始化内部数据和解析器.
+     * 初始化游戏地图、命令注册表和命令解析器。
      */
     public Game()
     {
         createRooms();
-        parser = new Parser();
+
+        // 注册移动命令
+        commandHandlers.put("go", command -> {
+            goRoom(command);
+            return false;
+        });
+
+        // 注册退出命令
+        commandHandlers.put("quit", this::quit);
+
+        // 注册帮助命令
+        commandHandlers.put("help", command -> {
+            printHelp();
+            return false;
+        });
+
+        // 将注册的命令名称传递给解析器
+        parser = new Parser(commandHandlers.keySet());
     }
 
     /**
@@ -90,32 +130,27 @@ public class Game
     }
 
     /**
-     * 执行用户输入的游戏指令.
-     * @param command 待处理的游戏指令，由解析器从用户输入内容生成.
-     * @return 如果执行的是游戏结束指令，则返回true，否则返回false.
+     * 通过命令注册表执行用户输入的指令。
+     *
+     * @param command 解析后的游戏命令
+     * @return 游戏需要结束时返回true，否则返回false
      */
     private boolean processCommand(Command command)
     {
-        boolean wantToQuit = false;
+        // 根据命令名称查找对应处理方法
+        CommandHandler handler =
+                commandHandlers.get(command.getCommandWord());
 
-        if(command.isUnknown()) {
+        // 未找到对应的命令
+        if (handler == null) {
             System.out.println("I don't know what you mean...");
             return false;
         }
 
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            printHelp();
-        }
-        else if (commandWord.equals("go")) {
-            goRoom(command);
-        }
-        else if (commandWord.equals("quit")) {
-            wantToQuit = quit(command);
-        }
-        // else command not recognised.
-        return wantToQuit;
+        // 执行命令并返回执行结果
+        return handler.execute(command);
     }
+
 
     // implementations of user commands:
 

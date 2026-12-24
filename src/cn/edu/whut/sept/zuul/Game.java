@@ -63,6 +63,13 @@ public class Game
             return false;
         });
 
+        // 注册观察命令，显示房间信息及物品列表
+        commandHandlers.put("look", command -> {
+            System.out.println(currentRoom.getLongDescription());
+            System.out.println(currentRoom.getItemDescription());
+            return false;
+        });
+
         // 将注册的命令名称传递给解析器
         parser = new Parser(commandHandlers.keySet());
     }
@@ -80,6 +87,13 @@ public class Game
         pub = new Room("in the campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
+
+        // 初始化大学主入口的物品
+        outside.addItem(new Item("map", "Campus map", 50));
+        outside.addItem(new Item("key", "Brass key", 20));
+
+        // 初始化计算机实验室的物品
+        lab.addItem(new Item("laptop", "Lab computer", 1800));
 
         // initialise room exits
         outside.setExit("east", theater);

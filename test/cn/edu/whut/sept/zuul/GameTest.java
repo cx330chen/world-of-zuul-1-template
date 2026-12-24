@@ -28,7 +28,7 @@ class GameTest
 
         // 验证帮助信息包含已注册的命令
         assertTrue(normalized.contains(
-                "Your command words are: go quit help"), text);
+                "Your command words are: go quit help look"), text);
     }
 
     /**
@@ -69,6 +69,52 @@ class GameTest
 
         // 验证游戏能够正常退出
         assertTrue(text.contains("Good bye."), text);
+    }
+
+    /**
+     * 测试用例7：验证房间可以显示多个物品。
+     */
+    @Test
+    void lookListsAllItems()
+    {
+        String text = play("look\nquit\n");
+
+        // 验证地图信息
+        assertTrue(text.contains(
+                "map - Campus map (50 g)"), text);
+
+        // 验证钥匙信息
+        assertTrue(text.contains(
+                "key - Brass key (20 g)"), text);
+    }
+
+    /**
+     * 测试用例8：验证空房间的物品提示。
+     */
+    @Test
+    void lookShowsEmptyRoom()
+    {
+        String text = play("go east\nlook\nquit\n");
+
+        assertTrue(text.contains("Items: none"), text);
+    }
+
+    /**
+     * 测试用例9：验证观察命令不会改变玩家位置。
+     */
+    @Test
+    void lookKeepsPlayerInLab()
+    {
+        String text = play(
+                "go south\nlook\ngo east\nquit\n");
+
+        // 验证实验室物品
+        assertTrue(text.contains(
+                "laptop - Lab computer (1800 g)"), text);
+
+        // 验证观察后仍可以从实验室进入办公室
+        assertTrue(text.contains(
+                "in the computing admin office"), text);
     }
 
     /**

@@ -2,17 +2,28 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.Scanner;
 
+/**
+ * 读取玩家输入并将其解析为游戏命令。
+ */
 public class Parser
 {
     private CommandWords commands;
     private Scanner reader;
 
+    /**
+     * 初始化命令词表和标准输入读取器。
+     */
     public Parser()
     {
         commands = new CommandWords();
         reader = new Scanner(System.in);
     }
 
+    /**
+     * 读取一行输入，并识别前两个词作为命令词和参数。
+     *
+     * @return 解析后的命令。未知命令使用空的命令词表示
+     */
     public Command getCommand()
     {
         String inputLine;
@@ -39,6 +50,9 @@ public class Parser
         }
     }
 
+    /**
+     * 打印玩家可以输入的命令词。
+     */
     public void showCommands()
     {
         commands.showAll();

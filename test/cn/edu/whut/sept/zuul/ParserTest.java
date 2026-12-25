@@ -71,4 +71,19 @@ class ParserTest
             assertFalse(blank.hasSecondWord());
         }
     }
+
+    /** 多余的空白符应被忽略，下一行命令不能沿用上一行的参数。 */
+    @Test
+    void separatesCommandsAcrossWhitespaceAndLines()
+    {
+        try (Scanner input = new Scanner("  take\t  map  \n  items  \n")) {
+            Parser parser = new Parser(Set.of("take", "items"), input);
+            Command take = parser.getCommand();
+            assertEquals("take", take.getCommandWord());
+            assertEquals("map", take.getSecondWord());
+            Command items = parser.getCommand();
+            assertEquals("items", items.getCommandWord());
+            assertFalse(items.hasSecondWord());
+        }
+    }
 }

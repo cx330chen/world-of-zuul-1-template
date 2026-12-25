@@ -7,8 +7,11 @@ package cn.edu.whut.sept.zuul;
  */
 public final class Item
 {
+    /** 拾取、丢弃时使用的命令参数。 */
     private final String name;
+    /** 观察房间或查看清单时展示的说明。 */
     private final String description;
+    /** 计入背包负重的克数，允许为零。 */
     private final int weightGrams;
 
     /**

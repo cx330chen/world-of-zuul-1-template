@@ -7,7 +7,9 @@ import java.util.Set;
  */
 public class Parser
 {
+    /** 校验输入和展示帮助共用的命令词表。 */
     private CommandWords commands;
+    /** 从控制台或测试脚本中依次读取命令。 */
     private Scanner reader;
 
     /**

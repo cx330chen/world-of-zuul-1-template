@@ -62,4 +62,41 @@ class PlayerTest
         assertFalse(player.drop("key"));
         assertEquals(0, player.getCarriedWeightGrams());
     }
+
+    /** 回退后改走另一条路，再次回退应沿着实际走过的路径。 */
+    @Test
+    void backtrackingFollowsTheNewBranch()
+    {
+        Room lab = new Room("lab");
+        Room office = new Room("office");
+        Room library = new Room("library");
+        entrance.setExit("south", lab);
+        lab.setExit("east", office);
+        lab.setExit("west", library);
+
+        assertTrue(player.move("south"));
+        assertTrue(player.move("east"));
+        assertTrue(player.goBack());
+        assertTrue(player.move("west"));
+        assertSame(library, player.getCurrentRoom());
+        assertTrue(player.goBack());
+        assertSame(lab, player.getCurrentRoom());
+        assertTrue(player.goBack());
+        assertSame(entrance, player.getCurrentRoom());
+        assertFalse(player.goBack());
+    }
+
+    /** 拾取前先判断剩余容量，避免两个正整数相加溢出后错误放行。 */
+    @Test
+    void oversizedItemCannotBypassCapacity()
+    {
+        Item heavy = new Item("crate", "Heavy crate", Integer.MAX_VALUE);
+        entrance.addItem(heavy);
+        entrance.addItem(new Item("pin", "Pin", 1));
+        assertEquals(2147483648L, entrance.getItems().getWeightGrams());
+        assertEquals(Player.TakeResult.TAKEN, player.take("pin"));
+        assertEquals(Player.TakeResult.TOO_HEAVY, player.take("crate"));
+        assertSame(heavy, entrance.getItems().find("crate"));
+        assertEquals(1, player.getCarriedWeightGrams());
+    }
 }

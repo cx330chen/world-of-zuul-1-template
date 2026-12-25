@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * 游戏功能回归测试类。
@@ -197,6 +198,32 @@ class GameTest
         assertTrue(text.contains("Not in backpack: map"), text);
         assertTrue(text.contains("Room weight: 70 g"), text);
         assertTrue(text.contains("Carried: 0 / 1850 g"), text);
+    }
+
+    /** 将地图留在实验室后返回主入口，再进入实验室可以重新拾取同一件物品。 */
+    @Test
+    void droppedItemStaysInItsRoomAcrossVisits()
+    {
+        String text = play("take map\ngo south\ndrop map\nback\ntake map\n"
+                + "go south\nlook\ntake map\nitems\nquit\n");
+        int missing = text.indexOf("No such item here: map");
+        int found = text.indexOf("map - Campus map", missing);
+        int pickedUp = text.indexOf("Taken: map", found);
+        assertTrue(missing >= 0 && found > missing && pickedUp > found, text);
+        assertTrue(text.contains("Room weight: 1800 g"), text);
+        assertTrue(text.contains("Carried: 50 / 1850 g"), text);
+    }
+
+    /** 第二局应有独立的地图、背包和回退栈。 */
+    @Test
+    void newGameStartsWithFreshState()
+    {
+        play("take map\ngo south\ntake laptop\nquit\n");
+        String text = play("back\nitems\nquit\n");
+        assertTrue(text.contains("No previous room."), text);
+        assertTrue(text.contains("Room weight: 70 g"), text);
+        assertTrue(text.contains("Carried: 0 / 1850 g"), text);
+        assertFalse(text.contains("laptop"), text);
     }
 
     /**

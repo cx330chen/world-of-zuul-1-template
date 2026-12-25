@@ -5,7 +5,9 @@ package cn.edu.whut.sept.zuul;
  */
 public class Command
 {
+    /** 解析器识别到的命令名，未知命令用 null 表示。 */
     private String commandWord;
+    /** 方向或物品名等可选参数。 */
     private String secondWord;
 
     /**

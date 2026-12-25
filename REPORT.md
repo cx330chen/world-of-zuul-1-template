@@ -1,397 +1,172 @@
-# 软件工程实践一实验报告
+# 软件工程实践一 · World of Zuul
 
-## 一、项目简介
+在原版校园探险游戏的基础上，重构命令分派，增加房间物品、多步回退和限重背包。最终版本支持 8 个命令，24 个自动化测试全部通过。
 
-World of Zuul是一款基于Java语言开发的文本探险游戏。
-玩家通过控制台输入命令，在不同房间之间移动和探索。
+## 一、开发记录
 
-本次实践主要围绕原有工程进行代码分析、规范标注、
-软件设计改进、功能扩充及单元测试，
-并使用Git和GitHub进行项目版本管理。
+在[个人仓库](https://github.com/cx330chen/world-of-zuul-1-template)中按功能分 7 次开发。各阶段的代码和测试可通过提交记录查看。
 
-- 开发语言：Java
-- 开发环境：IntelliJ IDEA、JDK 23
-- 构建工具：Maven
-- 测试框架：JUnit 5
-- 版本管理：Git、GitHub
-- 个人仓库：https://github.com/cx330chen/world-of-zuul-1-template
+| 次数 | 主要工作 | 版本记录 |
+|---|---|---|
+| 1 | 运行原版、分析类关系、绘制 UML、补充 Javadoc | [eee2712](https://github.com/cx330chen/world-of-zuul-1-template/commit/eee27123d514d9f5b501d6f9def39cdd79c177a5) |
+| 2 | 集中注册命令，引入 Maven 和 JUnit 5 | [c5cbe0f](https://github.com/cx330chen/world-of-zuul-1-template/commit/c5cbe0f541b45635d01753e82d64d1d4321381a7) |
+| 3 | 验证命令解析和原有游戏流程，建立 6 个测试 | [7e4bcde](https://github.com/cx330chen/world-of-zuul-1-template/commit/7e4bcde3ba231146aae22dfb7da694e8024a2dcf) |
+| 4 | 实现房间物品和 `look`，累计 9 个测试 | [be8d360](https://github.com/cx330chen/world-of-zuul-1-template/commit/be8d36086e3c24a581186590529206acbd37b66a) |
+| 5 | 实现多步 `back`，累计 13 个测试 | [c163759](https://github.com/cx330chen/world-of-zuul-1-template/commit/c163759573b8d1477097f51aca2e02b611d220c0) |
+| 6 | 实现背包、负重和物品转移，累计 19 个测试 | [9150dfe](https://github.com/cx330chen/world-of-zuul-1-template/commit/9150dfeeb20033176f2a3b28d867c7442943fedf) |
+| 7 | 补充 5 个边界与回归测试，检查 Javadoc，更新类图和报告 | 本次验收 |
 
-## 二、项目开发计划
+## 二、原版工程结构
 
-采用分阶段开发、分次提交的方式进行项目管理，
-每完成一项独立的开发任务后进行版本提交和远程同步。
+`Main` 启动 `Game`。游戏从大学主入口开始，向东到阶梯教室，向西到校园酒吧，向南到实验室，从实验室向东可到管理办公室。
 
-| 提交次数 | 开发内容 | 提交类型 | 完成情况 |
-|---|---|---|---|
-| 第1次 | 原版工程分析、UML类图绘制、JavaDoc注释 | docs | 已完成 |
-| 第2次 | 重构命令处理机制、配置Maven环境 | refactor | 已完成 |
-| 第3次 | 编写自动化测试用例、完善实验报告 | test | 已完成 |
-| 第4次 | 实现房间物品管理及look命令 | feat | 已完成 |
-| 第5次 | 实现多步回退back命令 | feat | 已完成 |
-| 第6次 | 实现玩家背包、负重管理及物品操作 | feat | 开发完成 |
-| 第7次 | 完善功能测试、更新UML类图及最终报告 | test/docs | 待完成 |
-
-## 三、原版工程结构分析
-
-### 3.1 原版功能
-
-原版游戏包含五个房间，分别为大学主入口、阶梯教室、
-校园酒吧、计算机实验室和计算机管理办公室。
-
-游戏支持以下基本命令：
-
-| 命令 | 功能 |
-|---|---|
-| help | 显示帮助信息 |
-| go | 向指定方向移动 |
-| quit | 退出游戏 |
-
-### 3.2 核心类及其职责
-
-| 类名 | 主要职责 |
-|---|---|
-| Main | 程序入口，创建并启动游戏 |
-| Game | 初始化地图、控制游戏流程、执行玩家命令 |
-| Room | 保存房间描述及出口关系 |
-| Parser | 读取并解析玩家输入 |
-| Command | 封装命令词及命令参数 |
-| CommandWords | 管理合法命令并进行命令校验 |
-
-### 3.3 原版工程UML类图
+原版 `Game` 持有当前房间并控制游戏循环。`Parser` 读取输入，借助 `CommandWords` 校验第一个词，把命令和可选参数封装为 `Command`。`Game` 根据命令执行 `help`、`go` 或 `quit`。每个 `Room` 按方向记录相邻房间。
 
 ```mermaid
 classDiagram
     class Main {
         +main(String[] args) void
     }
-
     class Game {
-        -Parser parser
         -Room currentRoom
-        +Game()
         +play() void
-        -createRooms() void
         -processCommand(Command command) boolean
-        -printHelp() void
         -goRoom(Command command) void
-        -quit(Command command) boolean
     }
-
-    class Room {
-        -String description
-        -HashMap exits
-        +setExit(String direction, Room neighbor) void
-        +getExit(String direction) Room
-        +getShortDescription() String
-        +getLongDescription() String
-    }
-
     class Parser {
-        -CommandWords commands
-        -Scanner reader
         +getCommand() Command
         +showCommands() void
     }
-
-    class Command {
-        -String commandWord
-        -String secondWord
-        +getCommandWord() String
-        +getSecondWord() String
-        +isUnknown() boolean
-        +hasSecondWord() boolean
-    }
-
     class CommandWords {
         -String[] validCommands
         +isCommand(String word) boolean
-        +showAll() void
     }
-
-    Main ..> Game : 创建并启动
-    Game --> Parser : 持有
-    Game --> Room : 当前房间
-    Game ..> Command : 执行命令
-    Parser --> CommandWords : 校验命令
-    Parser ..> Command : 生成命令
-    Room --> Room : 出口关联
-```
-
-### 3.4 游戏运行逻辑
-
-Main类创建Game对象并启动游戏，Game类完成地图初始化后，
-通过Parser读取玩家输入并生成Command对象。
-
-Parser调用CommandWords判断命令是否合法，
-Game根据解析结果执行相应操作，
-通过Room获取目标房间并完成移动，
-直到玩家输入有效的退出命令。
-
-## 四、代码规范与注释
-
-参照JavaDoc规范，对原版工程中的源代码进行标注。
-
-主要完成以下工作：
-
-- 使用package-info.java添加软件包说明。
-- 为各个类添加功能及职责说明。
-- 为构造方法和主要方法添加功能注释。
-- 使用@param和@return说明参数及返回值。
-- 对关键业务逻辑添加必要的行内注释。
-- 统一代码命名及缩进规范。
-
-通过规范代码注释，提高代码的可读性和可维护性。
-
-## 五、软件设计改进
-
-### 5.1 原有设计缺陷
-
-原版Game类中的processCommand()方法通过多个
-if-else分支判断并执行玩家命令，
-同时CommandWords类单独使用数组维护合法命令。
-
-该设计存在以下问题：
-
-1. 每增加一个命令都需要修改原有判断逻辑。
-2. 随着命令数量增加，代码复杂度不断提高。
-3. 命令名称需要在多处维护，容易产生遗漏。
-4. Parser直接依赖控制台输入，自动化测试较为困难。
-
-### 5.2 改进方案
-
-采用命令注册表与函数式接口相结合的方式进行重构。
-
-- 定义CommandHandler接口，统一命令执行方式。
-- 使用LinkedHashMap保存命令名称与处理方法的映射关系。
-- 使用Lambda表达式和方法引用注册命令。
-- 使用LinkedHashSet管理合法命令集合。
-- 通过构造方法向Parser注入输入读取器，提高可测试性。
-
-### 5.3 核心代码实现
-
-建立命令注册表：
-
-```java
-private final Map<String, CommandHandler> commandHandlers =
-        new LinkedHashMap<>();
-```
-
-注册游戏命令：
-
-```java
-commandHandlers.put("go", command -> {
-    goRoom(command);
-    return false;
-});
-
-commandHandlers.put("quit", this::quit);
-
-commandHandlers.put("help", command -> {
-    printHelp();
-    return false;
-});
-
-parser = new Parser(commandHandlers.keySet());
-```
-
-重构命令处理方法：
-
-```java
-private boolean processCommand(Command command)
-{
-    CommandHandler handler =
-            commandHandlers.get(command.getCommandWord());
-
-    if (handler == null) {
-        System.out.println("I don't know what you mean...");
-        return false;
+    class Command {
+        -String commandWord
+        -String secondWord
     }
-
-    return handler.execute(command);
-}
+    class Room {
+        -HashMap exits
+        +getExit(String direction) Room
+    }
+    Main ..> Game : 创建
+    Game --> Parser : 读取输入
+    Game --> Room : 当前位置
+    Game ..> Command : 处理
+    Parser --> CommandWords : 校验
+    Parser ..> Command : 创建
+    Room --> Room : 出口
 ```
 
-### 5.4 改进效果
+## 三、设计改进
 
-| 对比项目 | 重构前 | 重构后 |
+原版每增加一个命令，都要同步修改 `CommandWords` 的数组和 `Game.processCommand()` 的条件分支。两处漏改一处，就可能出现命令无法识别或识别后无法执行的问题。
+
+现在 `Game` 使用 `LinkedHashMap` 将命令名与处理方法配对。全部注册完成后，`Parser` 把命令名交给 `CommandWords` 按注册顺序保存，用于校验输入和展示帮助。以回退功能为例，注册代码只有一行：
+
+```java
+commandHandlers.put("back", this::goBack);
+```
+
+`processCommand()` 按名称查找处理方法。找不到时给出提示，找到后执行 `handler.execute(command)`。返回值决定是否退出游戏。后续增加的 5 个命令共用这段分派逻辑。
+
+### 最终版本 UML 类图
+
+图中保留主要职责和关联。`CommandHandler` 是 `Game` 的内部接口。玩家持有背包，每个房间也有自己的物品清单。
+
+```mermaid
+classDiagram
+    class Game {
+        -Map commandHandlers
+        +play() void
+        -processCommand(Command command) boolean
+    }
+    class CommandHandler {
+        <<interface>>
+        +execute(Command command) boolean
+    }
+    class Player {
+        -Room currentRoom
+        -Deque roomHistory
+        -int capacityGrams
+        +move(String direction) boolean
+        +goBack() boolean
+        +take(String name) TakeResult
+        +drop(String name) boolean
+        +dropAll() int
+    }
+    class Room {
+        +getExit(String direction) Room
+        +getItemDescription() String
+    }
+    class Inventory {
+        ~find(String name) Item
+        ~moveTo(Item item, Inventory target) void
+        ~getWeightGrams() long
+    }
+    class Item {
+        -String name
+        -String description
+        -int weightGrams
+    }
+    Main ..> Game : 启动
+    Game --> Parser : 读取输入
+    Parser --> CommandWords : 校验
+    Parser ..> Command : 创建
+    Game --> CommandHandler : 注册与分派
+    CommandHandler ..> Command : 接收
+    Game *-- Player : 本局玩家
+    Player --> Room : 当前位置与历史
+    Room --> Room : 出口
+    Player *-- Inventory : 背包
+    Room *-- Inventory : 房间物品
+    Inventory "1" o-- "0..*" Item : 存放
+```
+
+## 四、三项功能扩充
+
+| 功能 | 实现思路 | 验证方法 |
 |---|---|---|
-| 命令分派 | 多个条件判断 | Map注册表查找 |
-| 命令管理 | 字符串数组 | 集合管理 |
-| 新增命令 | 修改判断分支及命令数组 | 注册新的命令处理方法 |
-| 输入方式 | 依赖控制台 | 支持模拟输入 |
-| 可扩展性 | 较低 | 得到改善 |
+| 房间物品与观察 | `Item` 记录名称、描述和克数。`look` 显示位置、出口和物品，空房间显示 `Items: none`。 | 主入口有地图和钥匙，阶梯教室为空，实验室有电脑。 |
+| 多步回退 | `Player` 使用 `ArrayDeque` 保存历史。只有移动成功才将原房间压栈，`back` 弹出最近一条记录。 | 从入口向南、向东，连续回退两次，依次到实验室和入口。再次回退提示历史为空。 |
+| 限重背包 | `take` 先检查剩余容量，`drop` 放下一件，`drop all` 放下全部。`items` 分别列出房间和背包明细及总重量。 | 携带地图和钥匙时拾取电脑会超重。放下钥匙后再试，恰好达到 1850 克上限。 |
 
-通过本次重构，简化了命令分派逻辑，
-减少了新增命令时对已有代码的修改范围，
-为后续功能扩充提供了基础。
+拾取、丢弃都在两份 `Inventory` 之间转移同一个物品对象。回退只改变玩家位置，已经放下的物品会留在原房间。
 
-## 六、软件测试
+## 五、测试与验收
 
-### 6.1 手动功能测试
+使用 JDK 23、Maven 3.9.11 和 JUnit 5.11.4，编译目标为 Java 11。在仓库根目录先执行测试，再启动游戏。
 
-对重构后的游戏进行功能回归测试。
-
-| 编号 | 输入命令 | 实际结果 | 结论 |
-|---|---|---|---|
-| T01 | help | 正确显示命令列表 | 通过 |
-| T02 | go south | 进入计算机实验室 | 通过 |
-| T03 | go east | 进入管理办公室 | 通过 |
-| T04 | go north | 提示没有出口 | 通过 |
-| T05 | go | 提示缺少方向 | 通过 |
-| T06 | abc | 提示未知命令 | 通过 |
-| T07 | quit extra | 提示参数错误并继续运行 | 通过 |
-| T08 | quit | 正常退出游戏 | 通过 |
-
-### 6.2 自动化测试
-
-使用Maven管理项目依赖，引入JUnit 5测试框架，
-建立独立的test目录，编写两个测试类。
-
-- ParserTest：通过模拟输入验证命令解析及注册机制。
-- GameTest：通过重定向输入输出流验证游戏功能及异常处理。
-
-| 编号 | 测试内容 | 预期结果 | 结果 |
-|---|---|---|---|
-| UT01 | 正常命令解析 | 正确识别命令及参数 | 通过 |
-| UT02 | 命令注册机制 | 仅识别已注册命令 | 通过 |
-| UT03 | 空白输入处理 | 判定为未知命令 | 通过 |
-| GT01 | 帮助命令 | 显示已注册命令 | 通过 |
-| GT02 | 房间移动 | 正确处理有效及无效移动 | 通过 |
-| GT03 | 未知命令及退出处理 | 正确提示并控制游戏结束 | 通过 |
-
-### 6.3 测试结果
-
-执行测试命令：
-
-```bash
+```powershell
 mvn clean test
+java -cp target/classes cn.edu.whut.sept.zuul.Main
 ```
 
-实际运行结果：
+### 自动化测试
+
+| 测试类 | 类型 | 主要覆盖场景 | 通过数 |
+|---|---|---|---:|
+| [ParserTest](test/cn/edu/whut/sept/zuul/ParserTest.java) | 单元测试 | 注册命令、空输入、方向参数、连续输入与空白符 | 4/4 |
+| [PlayerTest](test/cn/edu/whut/sept/zuul/PlayerTest.java) | 单元测试 | 满载、超重一克、同名物品、回退后改道、重量累加溢出边界 | 5/5 |
+| [GameTest](test/cn/edu/whut/sept/zuul/GameTest.java) | 游戏流程回归测试 | 8 个命令、异常输入、跨房间取回物品、不同局之间的状态隔离 | 15/15 |
 
 ```text
-Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
-Total time: 2.599 s
 ```
 
-本阶段共完成8项手动功能测试和6项自动化测试，
-所有测试均通过。
+### 游戏入口验收
 
-测试结果表明，在已覆盖的测试场景下，
-命令解析、命令分派、房间移动及异常处理功能均正常运行。
+从新游戏开始，按表中顺序逐条输入。前后两次拾取电脑验证了同一个负重边界的两侧。
 
-## 七、项目版本管理
-
-本项目通过Git和GitHub进行版本管理。
-
-在开发过程中，根据不同功能划分开发任务，
-每完成一个阶段的开发和验证后，
-使用Git提交代码并同步至个人远程仓库。
-
-主要采用以下提交规范：
-
-| 提交类型 | 用途 |
+| 输入顺序 | 实际结果 |
 |---|---|
-| docs | 文档及代码注释 |
-| refactor | 代码重构 |
-| feat | 功能扩充 |
-| test | 测试用例 |
-| fix | 缺陷修复 |
+| `help` → `look` | 显示 8 个命令，入口有 50 克地图和 20 克钥匙。 |
+| `take map` → `take key` → `go south` → `take laptop` → `items` | 预计负重 1870 克，超过上限。电脑留在实验室，背包仍为 70 克。 |
+| `drop key` → `take laptop` → `items` | 电脑拾取成功。背包重 1850 克，实验室剩下 20 克的钥匙。 |
+| `go east` → `back` → `back` → `drop all` → `items` | 从办公室经实验室回到主入口，放下地图和电脑，背包归零。 |
+| `go south` → `look` → `quit` | 实验室仍有钥匙，游戏正常退出。 |
 
-通过.gitignore忽略out、target及IDE配置文件，
-避免提交无关的编译产物。
+## 六、实践总结
 
-项目的具体开发过程及代码变更记录可通过
-GitHub仓库的Commits页面查看。
-
-## 八、游戏功能扩充
-
-### 8.1 房间物品管理与look命令（已完成）
-
-#### 功能设计
-
-新增Item类，用于表示游戏中的物品，
-每个物品具有名称、描述和重量三个属性。
-
-在Room类中使用ArrayList集合保存房间内的物品，
-支持一个房间存放多个物品。
-
-新增look命令，玩家可以查看当前房间的描述、
-出口方向及所有物品信息。
-
-#### 功能实现
-
-- 新建Item类，实现物品信息的封装。
-- 在Room类中增加items集合。
-- 增加addItem()方法，实现物品添加。
-- 增加getItemDescription()方法，实现物品信息展示。
-- 在Game类中初始化房间物品并注册look命令。
-
-通过复用之前建立的命令注册表，
-新增look命令时无需修改processCommand()方法，
-验证了命令处理机制的可扩展性。
-
-#### 初始物品配置
-
-| 房间 | 物品 | 描述 | 重量 |
-|---|---|---|---|
-| 大学主入口 | map | 校园地图 | 50g |
-| 大学主入口 | key | 黄铜钥匙 | 20g |
-| 计算机实验室 | laptop | 实验室电脑 | 1800g |
-
-#### 功能测试
-
-| 测试编号 | 测试内容 | 测试结果 |
-|---|---|---|
-| GT04 | 查看包含多个物品的房间 | 通过 |
-| GT05 | 查看空房间 | 通过 |
-| GT06 | 验证观察操作不改变玩家位置 | 通过 |
-
-本次新增3个自动化测试用例，
-累计执行9个测试用例，全部通过。
-
-### 8.2 多步回退功能（已完成）
-
-在 `Game` 中注册 `back` 命令，用 `ArrayDeque<Room>` 保存移动历史。
-每次 `go` 确认出口有效后，先用 `push()` 保存当前房间，再进入目标房间。
-执行 `back` 时，用 `pop()` 取出最近离开的房间，使玩家能沿原路逐步返回。
-
-从主入口执行 `go south`、`go east` 到达管理办公室后，连续两次执行
-`back`，依次返回实验室和主入口。用 `look` 验证位置时，先看到了电脑，
-再看到了地图和钥匙。再次回退时，游戏提示 `No previous room.`。
-
-| 编号 | 测试内容 | 结果 |
-|---|---|---|
-| GT07 | 连续回退两次后，历史记录耗尽 | 通过 |
-| GT08 | 在起点回退时提示无历史记录，位置保持不变 | 通过 |
-| GT09 | 无效方向和缺少方向的移动均不增加历史记录 | 通过 |
-| GT10 | 输入 `back extra` 提示用法，位置和历史记录保持不变 | 通过 |
-
-本次新增 4 个自动化测试。运行 `mvn clean test` 后，GameTest 的 10 个用例
-和 ParserTest 的 3 个用例全部通过，失败、错误和跳过均为 0。
-
-### 8.3 玩家背包与负重管理
-
-`Player` 保存玩家姓名、当前房间、移动历史和背包。房间与背包共用
-`Inventory` 管理物品，按物品实际重量求和。拾取时先检查剩余容量，
-只有物品存在且总重量不超过 1850 克时，才将物品从房间移入背包。
-
-| 命令 | 功能 |
-|---|---|
-| `take map` | 从当前房间拾取地图 |
-| `drop key` | 将背包中的钥匙放在当前房间 |
-| `drop all` | 将全部随身物品放在当前房间 |
-| `items` | 显示房间与背包的物品明细、各自总重量和负重上限 |
-
-在主入口拾取地图和钥匙后，负重为 70 克。进入实验室尝试拾取
-1800 克的电脑，总重量将达到 1870 克。游戏提示超重，电脑仍在实验室。
-放下 20 克的钥匙后再次拾取电脑，负重恰好为 1850 克，拾取成功。
-
-| 编号 | 验证内容 | 结果 |
-|---|---|---|
-| UT04–UT06 | 满载与零重量物品、超重一克后重试、同名物品逐件转移 | 通过 |
-| GT11–GT13 | 超重前后清单、回退后全部放下、错误输入与物品缺失 | 通过 |
-
-新增 3 个玩家单元测试和 3 个游戏流程测试。执行 `mvn clean test`，
-共 19 个用例全部通过，失败、错误和跳过均为 0。
+命令由一处注册后，解析、帮助和执行就能共用同一组命令名。将位置和历史记录移到 `Player` 后，可以直接测试移动和负重规则，再通过控制台脚本验证多个命令组合时的行为。项目用 Javadoc 标注包、类、方法及关键状态，使用 `.gitignore` 排除编译产物和本地开发环境配置。

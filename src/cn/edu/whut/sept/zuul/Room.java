@@ -8,7 +8,9 @@ import java.util.HashMap;
  */
 public class Room
 {
+    /** 位置说明，供进入房间和观察时显示。 */
     private String description;
+    /** 由出口方向查到相邻房间的映射。 */
     private HashMap<String, Room> exits;
 
     /**
@@ -16,7 +18,7 @@ public class Room
      */
     private final Inventory items = new Inventory();
 
-   /**
+    /**
      * 创建一个房间，并初始化空的出口表。
      *
      * @param description 用于描述房间位置的文字
@@ -94,7 +96,10 @@ public class Room
         items.add(item);
     }
 
-    /** @return 当前房间的物品清单，供玩家拾取和放下物品 */
+    /**
+     * 供玩家在背包和房间之间转移物品。
+     * @return 当前房间的物品清单
+     */
     Inventory getItems()
     {
         return items;

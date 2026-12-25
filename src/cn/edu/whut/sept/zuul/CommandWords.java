@@ -9,6 +9,7 @@ import java.util.Set;
  */
 public class CommandWords
 {
+    /** 根据注册表生成的命令名集合，同时决定帮助列表的顺序。 */
     private final Set<String> validCommands;
 
     /**

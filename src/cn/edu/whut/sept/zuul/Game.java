@@ -38,8 +38,11 @@ public class Game
      */
     private final Map<String, CommandHandler> commandHandlers =
             new LinkedHashMap<>();
+    /** 单局游戏的背包负重上限，单位为克。 */
     private static final int CAPACITY_GRAMS = 1850;
+    /** 读取输入并按本局已注册的命令名进行校验。 */
     private final Parser parser;
+    /** 保存本局的位置、移动历史及背包。 */
     private final Player player;
 
     /**
@@ -192,8 +195,7 @@ public class Game
     }
 
     /**
-     * 执行go指令，向房间的指定方向出口移动，如果该出口连接了另一个房间，则会进入该房间，
-     * 否则打印输出错误提示信息.
+     * 将方向交给玩家对象处理，移动成功后显示新房间的信息。
      *
      * @param command 待执行的移动命令，第二个词指定方向
      */
@@ -214,7 +216,7 @@ public class Game
     }
 
     /**
-     * 返回上一个房间。回退时仅取出历史记录。
+     * 检查回退命令的参数，调用玩家的回退操作并显示结果。
      *
      * @param command 玩家输入的回退命令
      * @return 始终返回 false，游戏继续运行

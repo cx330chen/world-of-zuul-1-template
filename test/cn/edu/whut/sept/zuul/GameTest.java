@@ -28,7 +28,7 @@ class GameTest
 
         // 验证帮助信息包含已注册的命令
         assertTrue(normalized.contains(
-                "Your command words are: go quit help look"), text);
+                "Your command words are: go quit help look back"), text);
     }
 
     /**
@@ -115,6 +115,47 @@ class GameTest
         // 验证观察后仍可以从实验室进入办公室
         assertTrue(text.contains(
                 "in the computing admin office"), text);
+    }
+
+    /** 测试用例10：按相反顺序返回实验室和主入口，随后历史记录耗尽。 */
+    @Test
+    void backRetracesTwoMoves()
+    {
+        String text = play("go south\ngo east\nback\nlook\nback\nlook\nback\nquit\n");
+        int lab = text.indexOf("laptop - Lab computer");
+        int entrance = text.indexOf("map - Campus map");
+        int empty = text.indexOf("No previous room.");
+        assertTrue(lab >= 0 && entrance > lab && empty > entrance, text);
+    }
+
+    /** 测试用例11：在起点回退时给出提示并保留当前位置。 */
+    @Test
+    void backAtStartKeepsPlayerAtEntrance()
+    {
+        String text = play("back\nlook\nquit\n");
+        assertTrue(text.contains("No previous room."), text);
+        assertTrue(text.contains("map - Campus map"), text);
+    }
+
+    /** 测试用例12：无效方向和缺少方向的移动都不会产生历史记录。 */
+    @Test
+    void failedMovesDoNotAddHistory()
+    {
+        String text = play("go south\ngo south\ngo\nback\nlook\nquit\n");
+        assertTrue(text.contains("There is no door!"), text);
+        assertTrue(text.contains("Go where?"), text);
+        assertTrue(text.contains("map - Campus map"), text);
+    }
+
+    /** 测试用例13：带参数的回退命令不会改变位置或消耗历史记录。 */
+    @Test
+    void backWithArgumentKeepsHistory()
+    {
+        String text = play("go south\nback extra\nlook\nback\nlook\nquit\n");
+        int usage = text.indexOf("Usage: back");
+        int lab = text.indexOf("laptop - Lab computer");
+        int entrance = text.indexOf("map - Campus map");
+        assertTrue(usage >= 0 && lab > usage && entrance > lab, text);
     }
 
     /**

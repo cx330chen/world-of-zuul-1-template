@@ -1,5 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -41,6 +43,9 @@ public class Game
     private Parser parser;
     private Room currentRoom;
 
+    /** 最近一次成功移动前所在的房间位于栈顶。 */
+    private final Deque<Room> roomHistory = new ArrayDeque<>();
+
     /**
      * 初始化游戏地图、命令注册表和命令解析器。
      */
@@ -69,6 +74,9 @@ public class Game
             System.out.println(currentRoom.getItemDescription());
             return false;
         });
+
+        // 注册回退命令
+        commandHandlers.put("back", this::goBack);
 
         // 将注册的命令名称传递给解析器
         parser = new Parser(commandHandlers.keySet());
@@ -204,9 +212,30 @@ public class Game
             System.out.println("There is no door!");
         }
         else {
+            // 确认出口有效后，再记录离开的房间。
+            roomHistory.push(currentRoom);
             currentRoom = nextRoom;
             System.out.println(currentRoom.getLongDescription());
         }
+    }
+
+    /**
+     * 返回上一个房间。回退时仅取出历史记录。
+     *
+     * @param command 玩家输入的回退命令
+     * @return 始终返回 false，游戏继续运行
+     */
+    private boolean goBack(Command command)
+    {
+        if (command.hasSecondWord()) {
+            System.out.println("Usage: back");
+        } else if (roomHistory.isEmpty()) {
+            System.out.println("No previous room.");
+        } else {
+            currentRoom = roomHistory.pop();
+            System.out.println(currentRoom.getLongDescription());
+        }
+        return false;
     }
 
     /**

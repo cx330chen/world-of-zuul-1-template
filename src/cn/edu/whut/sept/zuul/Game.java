@@ -1,7 +1,5 @@
 package cn.edu.whut.sept.zuul;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -40,18 +38,16 @@ public class Game
      */
     private final Map<String, CommandHandler> commandHandlers =
             new LinkedHashMap<>();
-    private Parser parser;
-    private Room currentRoom;
-
-    /** 最近一次成功移动前所在的房间位于栈顶。 */
-    private final Deque<Room> roomHistory = new ArrayDeque<>();
+    private static final int CAPACITY_GRAMS = 1850;
+    private final Parser parser;
+    private final Player player;
 
     /**
      * 初始化游戏地图、命令注册表和命令解析器。
      */
     public Game()
     {
-        createRooms();
+        player = new Player("Explorer", createRooms(), CAPACITY_GRAMS);
 
         // 注册移动命令
         commandHandlers.put("go", command -> {
@@ -70,6 +66,7 @@ public class Game
 
         // 注册观察命令，显示房间信息及物品列表
         commandHandlers.put("look", command -> {
+            Room currentRoom = player.getCurrentRoom();
             System.out.println(currentRoom.getLongDescription());
             System.out.println(currentRoom.getItemDescription());
             return false;
@@ -77,6 +74,9 @@ public class Game
 
         // 注册回退命令
         commandHandlers.put("back", this::goBack);
+        commandHandlers.put("take", this::takeItem);
+        commandHandlers.put("drop", this::dropItem);
+        commandHandlers.put("items", this::showItems);
 
         // 将注册的命令名称传递给解析器
         parser = new Parser(commandHandlers.keySet());
@@ -84,8 +84,9 @@ public class Game
 
     /**
      * 创建所有房间对象并连接其出口用以构建迷宫.
+     * @return 玩家出发的大学主入口
      */
-    private void createRooms()
+    private Room createRooms()
     {
         Room outside, theater, pub, lab, office;
 
@@ -117,7 +118,7 @@ public class Game
 
         office.setExit("west", lab);
 
-        currentRoom = outside;  // start game outside
+        return outside;
     }
 
     /**
@@ -148,7 +149,7 @@ public class Game
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        System.out.println(player.getCurrentRoom().getLongDescription());
     }
 
     /**
@@ -187,6 +188,7 @@ public class Game
         System.out.println();
         System.out.println("Your command words are:");
         parser.showCommands();
+        System.out.println("Inventory: take <item>, drop <item>, drop all, items");
     }
 
     /**
@@ -203,19 +205,11 @@ public class Game
             return;
         }
 
-        String direction = command.getSecondWord();
-
-        // Try to leave current room.
-        Room nextRoom = currentRoom.getExit(direction);
-
-        if (nextRoom == null) {
+        if (!player.move(command.getSecondWord())) {
             System.out.println("There is no door!");
         }
         else {
-            // 确认出口有效后，再记录离开的房间。
-            roomHistory.push(currentRoom);
-            currentRoom = nextRoom;
-            System.out.println(currentRoom.getLongDescription());
+            System.out.println(player.getCurrentRoom().getLongDescription());
         }
     }
 
@@ -229,12 +223,69 @@ public class Game
     {
         if (command.hasSecondWord()) {
             System.out.println("Usage: back");
-        } else if (roomHistory.isEmpty()) {
+        } else if (!player.goBack()) {
             System.out.println("No previous room.");
         } else {
-            currentRoom = roomHistory.pop();
-            System.out.println(currentRoom.getLongDescription());
+            System.out.println(player.getCurrentRoom().getLongDescription());
         }
+        return false;
+    }
+
+    /**
+     * 拾取当前房间的指定物品。
+     * @param command 携带物品名称的 take 命令
+     * @return false，继续游戏
+     */
+    private boolean takeItem(Command command)
+    {
+        if (!command.hasSecondWord()) {
+            System.out.println("Usage: take <item>");
+            return false;
+        }
+        String name = command.getSecondWord();
+        switch (player.take(name)) {
+            case TAKEN:
+                System.out.println("Taken: " + name);
+                break;
+            case NOT_FOUND:
+                System.out.println("No such item here: " + name);
+                break;
+            case TOO_HEAVY:
+                System.out.println("Too heavy: " + name + ". Use items to check your load.");
+                break;
+        }
+        return false;
+    }
+
+    /**
+     * 将一件或全部随身物品放入当前房间。
+     * @param command 携带物品名称或 all 的 drop 命令
+     * @return false，继续游戏
+     */
+    private boolean dropItem(Command command)
+    {
+        String name = command.getSecondWord();
+        if (!command.hasSecondWord()) {
+            System.out.println("Usage: drop <item> or drop all");
+        } else if ("all".equals(name)) {
+            int count = player.dropAll();
+            System.out.println(count == 0 ? "Backpack is empty." : "Dropped all items: " + count);
+        } else if (player.drop(name)) {
+            System.out.println("Dropped: " + name);
+        } else {
+            System.out.println("Not in backpack: " + name);
+        }
+        return false;
+    }
+
+    /**
+     * 显示房间物品及背包负重。
+     * @param command 不带参数的 items 命令
+     * @return false，继续游戏
+     */
+    private boolean showItems(Command command)
+    {
+        System.out.println(command.hasSecondWord() ? "Usage: items" : player.describeItems());
         return false;
     }
 

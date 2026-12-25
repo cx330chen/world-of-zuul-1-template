@@ -19,7 +19,7 @@ class GameTest
      * 测试用例4：验证帮助命令。
      */
     @Test
-    void helpListsOriginalCommands()
+    void helpListsRegisteredCommands()
     {
         String text = play("help\nquit\n");
 
@@ -28,7 +28,7 @@ class GameTest
 
         // 验证帮助信息包含已注册的命令
         assertTrue(normalized.contains(
-                "Your command words are: go quit help look back"), text);
+                "Your command words are: go quit help look back take drop items"), text);
     }
 
     /**
@@ -156,6 +156,47 @@ class GameTest
         int lab = text.indexOf("laptop - Lab computer");
         int entrance = text.indexOf("map - Campus map");
         assertTrue(usage >= 0 && lab > usage && entrance > lab, text);
+    }
+
+    /** 超重时保留电脑，放下钥匙后恰好满载。 */
+    @Test
+    void itemsReportsBothWeightsBeforeAndAfterRetry()
+    {
+        String text = play("take map\ntake key\ngo south\ntake laptop\nitems\n"
+                + "drop key\ntake laptop\nitems\nquit\n").replace("\r", "");
+        assertTrue(text.contains("Too heavy: laptop"), text);
+        assertTrue(text.contains("Room items:\n- laptop - Lab computer (1800 g)\nRoom weight: 1800 g"), text);
+        assertTrue(text.contains("Carried: 70 / 1850 g"), text);
+        assertTrue(text.contains("Room items:\n- key - Brass key (20 g)\nRoom weight: 20 g"), text);
+        assertTrue(text.contains("Explorer's backpack:\n- map - Campus map (50 g)\n"
+                + "- laptop - Lab computer (1800 g)\nCarried: 1850 / 1850 g"), text);
+    }
+
+    /** 回退时携带背包，全部放下后可通过 look 查看物品。 */
+    @Test
+    void dropAllAfterBackLeavesItemsInCurrentRoom()
+    {
+        String text = play("take map\ngo south\ntake laptop\nback\ndrop all\nlook\nitems\ndrop all\nquit\n");
+        assertTrue(text.contains("Dropped all items: 2"), text);
+        assertTrue(text.contains("laptop - Lab computer (1800 g)"), text);
+        assertTrue(text.contains("Room weight: 1870 g"), text);
+        assertTrue(text.contains("Explorer's backpack: none"), text);
+        assertTrue(text.contains("Carried: 0 / 1850 g"), text);
+        assertTrue(text.contains("Backpack is empty."), text);
+    }
+
+    /** 错误参数或物品不存在时给出提示，游戏可以继续运行。 */
+    @Test
+    void invalidInventoryCommandsPreserveState()
+    {
+        String text = play("take\ndrop\nitems key\ntake laptop\ndrop map\nitems\nquit\n");
+        assertTrue(text.contains("Usage: take <item>"), text);
+        assertTrue(text.contains("Usage: drop <item> or drop all"), text);
+        assertTrue(text.contains("Usage: items"), text);
+        assertTrue(text.contains("No such item here: laptop"), text);
+        assertTrue(text.contains("Not in backpack: map"), text);
+        assertTrue(text.contains("Room weight: 70 g"), text);
+        assertTrue(text.contains("Carried: 0 / 1850 g"), text);
     }
 
     /**

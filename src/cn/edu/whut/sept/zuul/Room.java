@@ -2,8 +2,6 @@ package cn.edu.whut.sept.zuul;
 
 import java.util.Set;
 import java.util.HashMap;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 表示游戏中的一个房间，保存房间描述和各个方向通往的相邻房间。
@@ -16,7 +14,7 @@ public class Room
     /**
      * 保存当前房间中的所有物品。
      */
-    private final List<Item> items = new ArrayList<>();
+    private final Inventory items = new Inventory();
 
    /**
      * 创建一个房间，并初始化空的出口表。
@@ -96,6 +94,12 @@ public class Room
         items.add(item);
     }
 
+    /** @return 当前房间的物品清单，供玩家拾取和放下物品 */
+    Inventory getItems()
+    {
+        return items;
+    }
+
     /**
      * 获取当前房间中所有物品的描述信息。
      *
@@ -103,19 +107,7 @@ public class Room
      */
     public String getItemDescription()
     {
-        // 判断房间中是否存在物品
-        if (items.isEmpty()) {
-            return "Items: none";
-        }
-
-        StringBuilder result = new StringBuilder("Items:");
-
-        // 遍历并拼接所有物品信息
-        for (Item item : items) {
-            result.append("\n- ").append(item);
-        }
-
-        return result.toString();
+        return items.describe("Items");
     }
 }
 
